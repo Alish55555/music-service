@@ -1,0 +1,126 @@
+server:
+  port: 8088
+
+# 数据源配置
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/music_system?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: 你的用户名
+    password: 你的密码
+  data:
+    redis:
+      lettuce:
+        pooling:
+          enabled: true
+          max-active: 10
+          max-idle: 10
+          min-idle: 1
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+  mail:
+    host: smtp.qq.com
+    port: 587
+    username: 你的邮箱
+    password: 你的授权码
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+  # Kafka 配置
+  kafka:
+    bootstrap-servers: 192.168.159.128:9092
+
+    # 生产者配置
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      retries: 3
+      acks: all
+      enable-idempotence: true
+      properties:
+        compression.type: snappy
+        retry.backoff.ms: 1000            # 重试退避时间1秒
+        # 单次请求超时时间（毫秒）：发送数据后等回执的极限时间
+        request.timeout.ms: 1000
+        # 消息从发送到确认的总超时时间（毫秒）：包含所有重试的总寿命
+        delivery.timeout.ms: 3000
+        # 生产者阻塞最大时间：避免连接不上时卡死60秒
+        max.block.ms: 1000
+
+    # 消费者配置
+    consumer:
+      group-id: music-chat-consumer-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      properties:
+        spring.json.trusted.packages: "*"
+
+    # 监听器配置
+    listener:
+      ack-mode: manual_immediate
+      concurrency: 12
+      # 重试配置
+      retry:
+        enabled: true              # 启用重试
+        max-attempts: 3            # 最多重试3次
+        backoff:
+          initial-interval: 1000   # 初始间隔1秒
+      # 容器级别的重连配置：避免宕机时频繁重连
+      container-properties:
+        consumer:
+          reconnect.backoff.ms: 5000        # 初始重连间隔5秒
+          reconnect.backoff.max.ms: 60000   # 最大重连间隔60秒
+
+
+mybatis-plus:
+  configuration:
+    # 开启驼峰命名转换
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 打印 SQL 日志
+  type-aliases-package: zhang.music.pojo.po  # 实体类所在包
+
+# SpringDoc OpenAPI 3 配置
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+# Knife4j 增强配置
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+
+
+# 静态资源映射配置（上传文件访问路径）
+web:
+  resource:
+    static-locations: file:upload/
+  path-patterns: /upload/**
+
+# JWT 配置
+jwt:
+  secret-key: music-system-secret-key-2026-zhang
+
+# 日志配置
+logging:
+  level:
+    zhang.music.task: INFO
+    root: INFO
+    # Kafka 网络相关日志降级为 WARN，保留关键信息但减少噪音
+    org.apache.kafka.clients.NetworkClient: WARN
+    org.apache.kafka.clients.consumer.internals.ConsumerCoordinator: WARN
+    org.apache.kafka.clients.producer.internals.Sender: WARN
+
+
